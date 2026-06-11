@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mini Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f7f7f7;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      flex: 1;
+      text-align: center;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 8px 12px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: white;
+      margin-bottom: 8px;
+      padding: 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .done {
+      color: green;
+    }
+
+    .pending {
+      color: orange;
+    }
+
+    .timestamp {
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #555;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Mini Task Dashboard</h1>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="card">
+      <h3>Total</h3>
+      <p id="total">0</p>
+    </div>
+    <div class="card">
+      <h3>Done</h3>
+      <p id="done">0</p>
+    </div>
+    <div class="card">
+      <h3>Pending</h3>
+      <p id="pending">0</p>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <input type="text" id="taskInput" placeholder="New task..." />
+    <button onclick="addTask()">Add Task</button>
+    <button onclick="refreshAll()">Refresh</button>
+
+    <div class="timestamp" id="timestamp">
+      Last updated: --
+    </div>
+  </div>
+
+  <!-- Task List -->
+  <ul id="taskList"></ul>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res = await fetch(`${API_URL}/stats`);
+        if (!res.ok) throw new Error("Failed to fetch stats");
+
+        const data = await res.json();
+
+        document.getElementById("total").textContent = data.total;
+        document.getElementById("done").textContent = data.done;
+        document.getElementById("pending").textContent = data.pending;
+
+      } catch (error) {
+        console.error("Stats error:", error);
+      }
+    }
+
+    // Load tasks
+    async function loadTasks() {
+      try {
+        const res = await fetch(`${API_URL}/tasks`);
+        if (!res.ok) throw new Error("Failed to fetch tasks");
+
+        const tasks = await res.json();
+
+        const list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        tasks.forEach(task => {
+          const li = document.createElement("li");
+
+          li.innerHTML = `
+            <span>${task.title}</span>
+            <span class="${task.done ? "done" : "pending"}">
+              ${task.done ? "Done" : "Pending"}
+            </span>
+          `;
+
+          list.appendChild(li);
+        });
+
+      } catch (error) {
+        console.error("Tasks error:", error);
+      }
+    }
+
+    // Add new task
+    async function addTask() {
+      const input = document.getElementById("taskInput");
+      const title = input.value.trim();
+
+      if (!title) return;
+
+      try {
+        const res = await fetch(`${API_URL}/tasks`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ title })
+        });
+
+        if (!res.ok) throw new Error("Failed to add task");
+
+        input.value = "";
+        refreshAll();
+
+      } catch (error) {
+        console.error("Add task error:", error);
+      }
+    }
+
+    // Refresh everything
+    async function refreshAll() {
+      await Promise.all([loadTasks(), loadStats()]);
+
+      const now = new Date().toLocaleTimeString();
+      document.getElementById("timestamp").textContent =
+        `Last updated: ${now}`;
+    }
+
+    // Initial load
+    refreshAll();
+  </script>
+
+</body>
+</html>
